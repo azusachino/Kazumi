@@ -1,3 +1,5 @@
+import 'package:kazumi/modules/bangumi/bangumi_title.dart';
+
 class EpisodeInfo {
   int id;
   num episode;
@@ -47,5 +49,47 @@ class EpisodeInfo {
       default:
         return '';
     }
+  }
+}
+
+extension EpisodeInfoDisplay on EpisodeInfo {
+  static String typeLabelOf(int type) => switch (type) {
+        0 => '正片',
+        1 => 'SP',
+        2 => 'OP',
+        3 => 'ED',
+        _ => '其他',
+      };
+
+  String displayNumber(int fallbackEpisode) {
+    final value = episode != 0 ? episode : fallbackEpisode;
+    if (value is int) return '$value';
+    final rounded = value.toInt();
+    return value == rounded ? '$rounded' : '$value';
+  }
+
+  String badgeLabel(int fallbackEpisode) {
+    final code = readType().toUpperCase();
+    final number = displayNumber(fallbackEpisode);
+    return code.isEmpty ? number : '$code $number';
+  }
+
+  String displayTitle(int fallbackEpisode) {
+    final preferred = bangumiTitle(
+      name,
+      nameCn,
+      preferOriginal: preferOriginalTitle(),
+    );
+    if (preferred.trim().isNotEmpty) return preferred;
+    return '第 ${displayNumber(fallbackEpisode)} 集';
+  }
+
+  String? displaySubtitle(int fallbackEpisode) {
+    final secondary = bangumiSecondaryTitle(
+      name,
+      nameCn,
+      preferOriginal: preferOriginalTitle(),
+    );
+    return secondary.isEmpty ? null : secondary;
   }
 }

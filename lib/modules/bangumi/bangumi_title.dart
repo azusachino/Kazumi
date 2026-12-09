@@ -7,6 +7,10 @@ String bangumiTitle(String name, String nameCn, {required bool preferOriginal}) 
   return preferred.trim().isNotEmpty ? preferred : fallback;
 }
 
+/// The owner's display preference: show the original (Japanese) title first.
+bool preferOriginalTitle() =>
+    GStorage.getSetting(SettingsKeys.preferOriginalTitle);
+
 String bangumiSecondaryTitle(String name, String nameCn,
     {required bool preferOriginal}) {
   final title = bangumiTitle(name, nameCn, preferOriginal: preferOriginal);
@@ -15,8 +19,7 @@ String bangumiSecondaryTitle(String name, String nameCn,
 }
 
 extension BangumiItemTitle on BangumiItem {
-  bool get _preferOriginalTitle =>
-      GStorage.getSetting(SettingsKeys.preferOriginalTitle);
+  bool get _preferOriginalTitle => preferOriginalTitle();
 
   String get displayTitle => bangumiTitle(
         name,

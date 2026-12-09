@@ -11,6 +11,7 @@ import 'package:kazumi/modules/bangumi/bangumi_title.dart';
 import 'package:kazumi/modules/roads/road_module.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/pages/video/video_controller.dart';
+import 'package:kazumi/utils/episode_url.dart';
 
 class DownloadEpisodeSheet extends StatefulWidget {
   final int road;
@@ -49,7 +50,7 @@ class _DownloadEpisodeSheetState extends State<DownloadEpisodeSheet> {
             entry.value.status == DownloadStatus.downloading ||
             entry.value.status == DownloadStatus.pending) {
           if (entry.value.episodePageUrl.isNotEmpty) {
-            downloadedUrls.add(entry.value.episodePageUrl);
+            downloadedUrls.add(episodeUrlKey(entry.value.episodePageUrl));
           }
         }
       }
@@ -62,7 +63,9 @@ class _DownloadEpisodeSheetState extends State<DownloadEpisodeSheet> {
     final downloadedUrls = _collectDownloadedUrls();
     final selectableEpisodes = <int>[
       for (int i = 1; i <= episodeCount; i++)
-        if (!downloadedUrls.contains(currentRoadData.data[i - 1])) i,
+        if (!downloadedUrls
+            .contains(episodeUrlKey(currentRoadData.data[i - 1])))
+          i,
     ];
     final downloadedCount = episodeCount - selectableEpisodes.length;
     final allSelected = selectableEpisodes.isNotEmpty &&
@@ -303,8 +306,8 @@ class _EpisodeTile extends StatelessWidget {
                 )
               else
                 Positioned(
-                  top: 4,
-                  right: 4,
+                  top: 8,
+                  right: 8,
                   child: AnimatedScale(
                     scale: isSelected ? 1 : 0,
                     duration: const Duration(milliseconds: 250),

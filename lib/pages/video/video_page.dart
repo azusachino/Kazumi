@@ -31,6 +31,7 @@ import 'package:kazumi/services/player/pip_utils.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/utils/device.dart';
+import 'package:kazumi/utils/episode_url.dart';
 
 class VideoPage extends StatefulWidget {
   const VideoPage({
@@ -335,14 +336,14 @@ class _VideoPageState extends State<VideoPage>
                       : Observer(builder: (_) => _buildPlayerBody(layout)),
                 ),
               ),
-              tabs: tabBody,
+              tabs: _buildTabBody(),
               sidePanel: VideoSidePanel(
                 key: _sidePanelKey,
                 fullscreen: videoPageController.isFullscreen,
                 disableAnimations: disableAnimations,
                 onOpened: _revealCurrentEpisode,
                 onClosed: keyboardFocus.requestFocus,
-                child: tabBody,
+                child: _buildTabBody(onClose: _closeSidePanel),
               ),
             ),
           ),
@@ -498,14 +499,15 @@ class _VideoPageState extends State<VideoPage>
             }
             for (final episode in record.episodes.values) {
               if (episode.episodePageUrl.isNotEmpty) {
-                downloads[episode.episodePageUrl] = episode;
+                downloads[episodeUrlKey(episode.episodePageUrl)] = episode;
               } else if (episode.road >= 0 &&
                   episode.road < videoPageController.roadList.length) {
                 // Older records have no URL; only match within their own road.
                 final urls = videoPageController.roadList[episode.road].data;
                 if (episode.episodeNumber > 0 &&
                     episode.episodeNumber <= urls.length) {
-                  downloads[urls[episode.episodeNumber - 1]] = episode;
+                  downloads[episodeUrlKey(urls[episode.episodeNumber - 1])] =
+                      episode;
                 }
               }
             }
@@ -519,10 +521,6 @@ class _VideoPageState extends State<VideoPage>
           selectedEpisode: videoPageController.selectedEpisode.episode,
           downloads: downloads,
           isOffline: videoPageController.isOfflineMode,
-          isPlaying: playerController.playback.playing &&
-              !playerController.playback.loading &&
-              !videoPageController.loading,
-          disableAnimations: disableAnimations,
           onEpisodeSelected: (episode, road) {
             if (episode == videoPageController.selectedEpisode.episode &&
                 road == videoPageController.selectedEpisode.road) {
@@ -541,11 +539,11 @@ class _VideoPageState extends State<VideoPage>
         );
       });
 
-  Widget get tabBody {
+  Widget _buildTabBody({VoidCallback? onClose}) {
     final colors = Theme.of(context).colorScheme;
     final int episodeNum = videoPageController.commentsEpisode;
 
-    return ColoredBox(
+    Widget body = ColoredBox(
       color: colors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -553,6 +551,7 @@ class _VideoPageState extends State<VideoPage>
           PlayerContentTabs(
             controller: tabController,
             onEpisodesSelected: _revealCurrentEpisode,
+            onClose: onClose,
           ),
           Expanded(
             child: TabBarView(
@@ -570,5 +569,15 @@ class _VideoPageState extends State<VideoPage>
         ],
       ),
     );
+    if (disableAnimations) {
+      final child = body;
+      body = Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child,
+        ),
+      );
+    }
+    return body;
   }
 }

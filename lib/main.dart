@@ -23,12 +23,14 @@ import 'package:kazumi/pages/error/storage_error_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/services/platform/desktop_window_config.dart';
+import 'package:kazumi/services/platform/msix_path_provider.dart';
 import 'package:kazumi/services/platform/webview_feature_service.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/navigation.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerMsixPathProvider();
   AppDeepLinks().start();
   registerEchHttpLicenses();
   registerTrackerLogoLicenses();
@@ -91,7 +93,11 @@ void main() async {
       windowButtonVisibility: showWindowButton,
       title: 'Kazumi',
     );
+    // Hidden title bar resizes twice here; a frame rasterized in between can
+    // pin the Windows swap chain to a stale size, stretching every later frame.
+    if (Platform.isWindows) WidgetsBinding.instance.deferFirstFrame();
     windowManager.waitUntilReadyToShow(windowOptions, () async {
+      if (Platform.isWindows) WidgetsBinding.instance.allowFirstFrame();
       // window_manager controls desktop visibility to avoid startup flicker.
       await windowManager.show();
       await windowManager.focus();

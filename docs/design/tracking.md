@@ -141,12 +141,18 @@ mode emits nothing.
 ### Providers
 
 Tokens are sent only to the official hosts: `api.bgm.tv`, `bgm.tv` (OAuth)
-and `graphql.anilist.co`. Upstream Kazumi sends authenticated Bangumi calls
-to a hardcoded third-party mirror (`api.bgmapi.com`), and its default
-"mirror" acceleration rewrites `api.bgm.tv` to `api.kazumi.fyi` with the
-`Authorization` header intact. Tracker requests therefore never go through
-a mirror; ECH is allowed because it still reaches the official host. Public,
-unauthenticated browsing keeps its mirror settings.
+and `graphql.anilist.co`. When this was written, upstream Kazumi sent
+authenticated Bangumi calls to a hardcoded third-party mirror
+(`api.bgmapi.com`), and its default "mirror" acceleration rewrote
+`api.bgm.tv` to `api.kazumi.fyi` with the `Authorization` header intact.
+Upstream 2.4.6 (`b85ef8c9`) removed that mirror: user-scoped calls now go to
+`api.bgm.tv` over ECH, so the accident this fork guarded against can no
+longer happen upstream. The fork keeps its own rule anyway, because it is
+what keeps a token out of every unauthenticated code path: only
+`lib/services/tracking/` attaches an `Authorization` header, and
+`BangumiClient` has no token parameter at all. Tracker requests therefore
+never go through a mirror; ECH is allowed because it still reaches the
+official host. Public, unauthenticated browsing keeps its mirror settings.
 
 Bangumi:
 

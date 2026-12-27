@@ -337,6 +337,22 @@ void main() {
     expect(inserted.bangumiItem.id, 456);
   });
 
+  testWidgets('a signed-out tracker stays visible beside a signed-in one', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => GStorage.anilistAccount.signInWithToken('token'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(child: TrackingSheet(item: _item())),
+      ),
+    );
+    expect(find.byType(TrackerLogo), findsNWidgets(2));
+    expect(find.text('尚未登录，点击登录'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('signed-out state points to account settings', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -372,7 +388,7 @@ void main() {
       _settings.get(SettingsKeys.bangumiExcludedSubjectIds.name),
       isNot(contains('123')),
     );
-    expect(find.byType(TrackerLogo), findsOneWidget);
+    expect(find.text('添加追踪'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

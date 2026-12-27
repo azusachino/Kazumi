@@ -167,7 +167,7 @@ void main() {
     );
   });
   test(
-    'refreshes near expiry; network preserves session and 4xx signs out',
+    'refreshes near expiry; only a rejected grant signs out',
     () async {
       final url = account.buildAuthorizeUrl();
       await account.handleRedirect(
@@ -189,7 +189,16 @@ void main() {
         (adapter.requests.last.data as Map)['grant_type'],
         'refresh_token',
       );
+      expect(
+        (adapter.requests.last.data as Map)['redirect_uri'],
+        'kazumi://bangumi-auth',
+      );
       now = now.add(const Duration(minutes: 61));
+      for (final transient in [403, 429, 503]) {
+        status = transient;
+        expect(await account.validToken(), 'oauth-token');
+        expect(account.isSignedIn, isTrue);
+      }
       status = 400;
       expect(await account.validToken(), isNull);
       expect(account.kind, isEmpty);

@@ -331,10 +331,10 @@ class _TrackingSheetState extends State<TrackingSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ids = [
+    final signedIn = {
       if (GStorage.bangumiAccount.isSignedIn) TrackerId.bangumi,
       if (GStorage.anilistAccount.isSignedIn) TrackerId.anilist,
-    ];
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: ListView(
@@ -342,27 +342,46 @@ class _TrackingSheetState extends State<TrackingSheet> {
         children: [
           Text('追踪', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          if (ids.isEmpty) ...[
+          if (signedIn.isEmpty) ...[
             const Text('尚未登录追踪账号'),
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.pushNamed('/settings/bangumi/');
-              },
+              onPressed: _openAccounts,
               child: const Text('追踪账号'),
             ),
-          ],
-          for (final id in ids)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: _buildTracker(id),
-            ),
+          ] else
+            for (final id in const [TrackerId.bangumi, TrackerId.anilist])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: signedIn.contains(id)
+                    ? _buildTracker(id)
+                    : _buildSignedOut(id),
+              ),
         ],
       ),
     );
   }
 
+  void _openAccounts() {
+    Navigator.of(context).pop();
+    context.pushNamed('/settings/bangumi/');
+  }
+
   Widget _logo(TrackerId id) => TrackerLogo(trackerId: id);
+
+  /// A session can end without the user asking (a rejected token refresh), so
+  /// a signed-out tracker is shown rather than silently dropped.
+  Widget _buildSignedOut(TrackerId id) => Row(
+    children: [
+      _logo(id),
+      const SizedBox(width: 16),
+      Expanded(
+        child: TextButton(
+          onPressed: _openAccounts,
+          child: const Text('尚未登录，点击登录'),
+        ),
+      ),
+    ],
+  );
 
   Widget _buildTracker(TrackerId id) {
     final key = '${widget.item.id}:${id.name}';

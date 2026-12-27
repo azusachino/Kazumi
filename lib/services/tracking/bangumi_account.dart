@@ -172,6 +172,8 @@ class BangumiAccount {
       final data = await _exchange({
         'grant_type': 'refresh_token',
         'refresh_token': refresh,
+        // Bangumi requires it on refresh as well as on the code exchange.
+        'redirect_uri': redirectUri,
       });
       if (_generation != generation) return _token.isEmpty ? null : _token;
       final next = data['access_token'] as String;
@@ -186,7 +188,9 @@ class BangumiAccount {
     } on DioException catch (error) {
       if (_generation != generation) return _token.isEmpty ? null : _token;
       final status = error.response?.statusCode;
-      if (status != null && status >= 400 && status < 500) {
+      // Only a rejected grant ends the session; a rate limit or a proxy's 403
+      // must not sign the user out.
+      if (status == 400 || status == 401) {
         await signOut();
         return null;
       }

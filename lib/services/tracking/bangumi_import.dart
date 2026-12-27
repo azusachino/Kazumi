@@ -1,6 +1,7 @@
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_type_mapper.dart';
 import 'package:kazumi/repositories/collect_crud_repository.dart';
+import 'package:kazumi/services/storage/bangumi_interest_store.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
 import 'bangumi_account.dart';
@@ -14,6 +15,7 @@ class BangumiImport {
     this.repository, {
     this.recordChange,
     this.ensureBinding,
+    this.interests,
   });
 
   final BangumiAccount account;
@@ -22,13 +24,20 @@ class BangumiImport {
   final Future<void> Function(int id, int type)? recordChange;
   final Future<void> Function(BangumiItem item)? ensureBinding;
 
+  /// Receives every imported entry's personal rating and comment.
+  final BangumiInterestStore? interests;
+
   Future<int> run() async {
     final token = await account.validToken();
     if (token == null) throw const TrackerAuthException();
     final username = account.username.isEmpty
         ? (await tracker.viewer(token)).name
         : account.username;
+    final write = interests?.begin();
     final collections = await tracker.collections(token, username);
+    await write?.commit({
+      for (final entry in collections) entry.bangumiId: entry.interest,
+    });
     var count = 0;
     for (final entry in collections) {
       final type = entry.type.toCollectType();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -43,7 +44,7 @@ class InfoPage extends StatefulWidget {
 }
 
 class _InfoPageState extends State<InfoPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, KazumiDialogOwner {
   static const List<String> _infoTabs = <String>[
     '概览',
     '吐槽',
@@ -174,31 +175,41 @@ class _InfoPageState extends State<InfoPage>
   }
 
   Future<void> _openReviewEditor() async {
-    if (!GStorage.bangumiAccount.isSignedIn) {
+    if (dialogs.isRunning) return;
+    if (!infoController.reviewsEnabled) {
       KazumiDialog.showToast(message: '请先在追踪账号中登录 Bangumi');
       return;
     }
-    final localType = infoController.collectController
-        .getCollectType(infoController.bangumiItem);
+    final localType = infoController.collectController.getCollectType(
+      infoController.bangumiItem,
+    );
     if (localType == 0) {
       KazumiDialog.showToast(message: '请先追番');
       return;
     }
-    final editing =
-        infoController.bangumiItem.interest?.hasReviewContent ?? false;
-    final submitted = await showRatingReviewDialog(
-      context,
-      bangumiItem: infoController.bangumiItem,
-      onSubmit: (review) =>
-          infoController.rateBangumi(review, localType: localType),
-    );
-    if (submitted == true && mounted) {
-      setState(() {});
-      KazumiDialog.showToast(
-        context: context,
-        message: editing ? '吐槽已更新' : '吐槽已发表',
+    await dialogs.run((task) async {
+      final submit = infoController.reviewSubmitter(localType);
+      final draft = await task.loading(
+        action: infoController.loadReview,
+        message: '正在加载最新评价…',
+        barrierDismissible: isDesktop(),
       );
-    }
+      final editing = draft?.hasReviewContent ?? false;
+      final submitted = await task.wait(
+        showRatingReviewDialog(
+          context,
+          bangumiItem: infoController.bangumiItem,
+          interest: draft,
+          onSubmit: submit,
+        ),
+      );
+      if (submitted == true && mounted) {
+        KazumiDialog.showToast(
+          context: context,
+          message: editing ? '吐槽已更新' : '吐槽已发表',
+        );
+      }
+    }, errorMessage: '无法获取最新评价，请稍后重试');
   }
 
   @override
@@ -213,6 +224,16 @@ class _InfoPageState extends State<InfoPage>
     if (_needsBangumiInfoRefresh(infoController.bangumiItem)) {
       _showBangumiInfoSkeleton = true;
       _loadBangumiInfo();
+    } else if (infoController.reviewsEnabled) {
+      unawaited(
+        infoController.loadReview().catchError((Object error) {
+          KazumiLogger().w(
+            'InfoPage: personal review refresh failed',
+            error: error,
+          );
+          return null;
+        }),
+      );
     }
     infoTabController = TabController(length: _infoTabs.length, vsync: this);
     showRating = GStorage.getSetting(SettingsKeys.showRating);
@@ -244,8 +265,8 @@ class _InfoPageState extends State<InfoPage>
   }
 
   Future<void> onCommentsTabSelected() async {
-    final interest = infoController.bangumiItem.interest;
-    if (interest != null && GStorage.bangumiAccount.isSignedIn) {
+    final interest = infoController.interest;
+    if (interest != null) {
       final updated = await infoController.fillInterestUserProfileIfNeeded();
       if (!mounted) return;
       if (updated) {
@@ -409,6 +430,7 @@ class _InfoPageState extends State<InfoPage>
                                 padding: const EdgeInsets.fromLTRB(
                                     16, kToolbarHeight, 16, 0),
                                 child: BangumiInfoCardV(
+                                  personalRating: infoController.interest?.personalRating,
                                   bangumiItem: infoController.bangumiItem,
                                   isLoading: showBangumiInfoSkeleton,
                                   showRating: showRating,
@@ -438,6 +460,7 @@ class _InfoPageState extends State<InfoPage>
           return InfoTabView(
             tabController: infoTabController,
             bangumiItem: infoController.bangumiItem,
+            interest: infoController.interest,
             commentsQueryTimeout: commentsQueryTimeout,
             commentsHasLoaded: commentsHasLoaded,
             charactersQueryTimeout: charactersQueryTimeout,

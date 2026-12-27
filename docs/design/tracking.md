@@ -96,6 +96,14 @@ playlist matches Bangumi's main-episode order (`type = 0`, by `sort`); the
 offset fixes split cours and shifted numbering. Specials and episodes whose
 number can't be read are never pushed.
 
+### Personal reviews (upstream 2.5.0)
+
+Upstream's `BangumiInterestStore` caches the owner's Bangumi rating and comment.
+Upstream fills it from the sync service this fork removed; here it is enabled
+while Bangumi is signed in, filled by `BangumiTracker.interest` (opening a show)
+and by the Bangumi import, and cleared when a different account signs in. The
+subject itself is still read anonymously, so no token enters `BangumiClient`.
+
 ### Watched signal
 
 `HistoryRepository.updateHistory` emits `EpisodeWatched(subjectId, episode)`

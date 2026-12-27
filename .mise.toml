@@ -1,4 +1,4 @@
 [tools]
-flutter = "3.50.2"
+flutter = "3.50.3"
 cmake = "4.4"
 ninja = "1.13"

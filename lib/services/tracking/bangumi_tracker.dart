@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:kazumi/modules/bangumi/bangumi_collection.dart';
+import 'package:kazumi/modules/bangumi/bangumi_interest.dart';
 import 'package:kazumi/modules/comments/comment_item.dart';
 import 'package:kazumi/utils/constants.dart' show bangumiHTTPHeader;
 
@@ -77,6 +78,16 @@ class BangumiTracker implements Tracker {
 
   Future<void> updateCollection(String token, int id, Map<String, dynamic> data) async {
     await _request(token, 'POST', _subjectPath('$id'), data: data);
+  }
+
+  /// The signed-in user's own rating and comment; null when not collected.
+  Future<BangumiInterest?> interest(String token, int id) async {
+    final username = _usernames[token] ?? (await viewer(token)).name;
+    final response = await _request(token, 'GET',
+        '/v0/users/${Uri.encodeComponent(username)}/collections/$id',
+        allowNotFound: true);
+    if (response.statusCode == 404) return null;
+    return BangumiCollection.fromJson(response.data as Map).interest;
   }
 
   Future<List<BangumiCollection>> collections(String token, String username) async {

@@ -45,6 +45,33 @@ Map<String, dynamic> episode(
 };
 
 void main() {
+  test('personal review is read from the official host; 404 is none', () async {
+    final adapter = FakeAdapter((request) {
+      if (request.path.endsWith('/me')) {
+        return (status: 200, headers: null, body: {'id': 1, 'username': 'alice'});
+      }
+      if (request.path.endsWith('/404')) {
+        return (status: 404, headers: null, body: <String, dynamic>{});
+      }
+      return (status: 200, headers: null, body: {
+        'subject_id': 7,
+        'type': 2,
+        'rate': 9,
+        'comment': 'good',
+        'updated_at': '2026-01-01T00:00:00Z',
+        'subject': {'id': 7},
+      });
+    });
+    final tracker = BangumiTracker(adapter: adapter);
+    final review = await tracker.interest('secret', 7);
+    expect(review!.personalRating, 9);
+    expect(review.comment, 'good');
+    expect(await tracker.interest('secret', 404), isNull);
+    expect(adapter.requests.map((request) => request.uri.host).toSet(),
+        {'api.bgm.tv'});
+    expect(adapter.requests[1].uri.path, '/v0/users/alice/collections/7');
+  });
+
   test('imports paginated anime collections from the official host', () async {
     final adapter = FakeAdapter((request) {
       final offset = request.queryParameters['offset'] as int;

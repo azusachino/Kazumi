@@ -6,6 +6,7 @@ import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/pages/settings/sync/sync_settings_widgets.dart';
 import 'package:kazumi/repositories/collect_crud_repository.dart';
+import 'package:kazumi/services/storage/bangumi_interest_store.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/tracking/bangumi_import.dart';
 import 'package:kazumi/services/tracking/bangumi_tracker.dart';
@@ -112,6 +113,7 @@ class _BangumiSyncPageState extends State<BangumiSyncPage> {
                   bangumi.tracker as BangumiTracker,
                   CollectCrudRepository(),
                   ensureBinding: ensureBangumiBindingOnSync,
+                  interests: BangumiInterestStore.instance,
                 ).run();
                 return '已从 Bangumi 导入 $count 部番剧';
               }),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:kazumi/services/storage/bangumi_interest_store.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:path_provider/path_provider.dart';
@@ -208,7 +209,11 @@ class GStorage {
     bangumiAccount = BangumiAccount(
       settings: _setting,
       tracker: tracker,
-      onSignIn: () => trackingSync.retryFailed(TrackerId.bangumi),
+      onSignIn: () async {
+        // Another account's reviews must not survive the switch.
+        await BangumiInterestStore.instance.setAccount(bangumiAccount.username);
+        await trackingSync.retryFailed(TrackerId.bangumi);
+      },
     );
     await bangumiAccount.discardPastedTokens();
     anilistAccount = AniListAccount(
@@ -229,6 +234,10 @@ class GStorage {
           followTrackerStatus(subjectId, status.toCollectType().value),
     );
     wireTrackingManagers(bindings);
+    BangumiInterestStore.instance.initialize(
+      await _openBoxSafe<Map>('bangumiInterests'),
+      enabled: () => bangumiAccount.isSignedIn,
+    );
     if (Platform.isIOS) {
       await rebaseIosDownloadPaths(downloads);
     }

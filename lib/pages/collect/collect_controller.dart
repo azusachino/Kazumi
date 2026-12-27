@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 import 'package:kazumi/modules/collect/collect_module.dart';
+import 'package:kazumi/modules/collect/collect_rating.dart';
 import 'package:kazumi/modules/collect/collect_type.dart';
 import 'package:kazumi/services/storage/storage.dart';
+import 'package:kazumi/services/storage/bangumi_interest_store.dart';
 import 'package:kazumi/services/sync/webdav.dart';
 import 'package:kazumi/modules/collect/tracking_library_mirror.dart';
 import 'package:kazumi/repositories/collect_crud_repository.dart';
@@ -21,6 +23,14 @@ abstract class _CollectController with Store {
   @observable
   ObservableList<CollectedBangumi> collectibles =
       ObservableList<CollectedBangumi>();
+
+  Map<int, String?> get ratingLabels => {
+    for (final entry in collectibles)
+      entry.bangumiItem.id: collectRatingLabel(
+        entry.bangumiItem,
+        interest: BangumiInterestStore.instance.get(entry.bangumiItem.id),
+      ),
+  };
 
   void loadCollectibles() {
     collectibles.clear();
